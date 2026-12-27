@@ -53,7 +53,8 @@ const nextConfig = {
       'platform-lookaside.fbsbx.com',
     ],
   },
-  webpack: (webpackConfig) => {
+  webpack: (webpackConfig, { isServer }) => {
+    if (isServer) webpackConfig.externals.push({ 'playwright-core': 'commonjs playwright-core' });
     webpackConfig.resolve = {
       ...webpackConfig.resolve,
       alias: {

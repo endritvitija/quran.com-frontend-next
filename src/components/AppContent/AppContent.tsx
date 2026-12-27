@@ -42,7 +42,7 @@ function AppContent({ Component, pageProps }: AppContentProps) {
   const isBannerVisible = useSelector(selectIsBannerVisible);
   const isEmbedPage = router.pathname === '/embed/v1';
 
-  if (isEmbedPage) {
+  if (isEmbedPage || router.pathname === '/print-studio') {
     return <Component {...pageProps} />;
   }
 
