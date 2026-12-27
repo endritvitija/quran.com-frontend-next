@@ -78,3 +78,6 @@ keys
 
 # Specs
 docs/specs
+
+# Generated Print Studio books. Keep the six-page proofs in Git.
+/exports/print-studio/*-complete.pdf
