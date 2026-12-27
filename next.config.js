@@ -54,7 +54,10 @@ const nextConfig = {
     ],
   },
   webpack: (webpackConfig, { isServer }) => {
-    if (isServer) webpackConfig.externals.push({ 'playwright-core': 'commonjs playwright-core' });
+    // Resolve Chromium before Next's ESM external handler. The shared API runtime can
+    // be rebuilt without async module support when the words route recompiles.
+    if (isServer)
+      webpackConfig.externals.unshift({ 'playwright-core': 'commonjs playwright-core' });
     webpackConfig.resolve = {
       ...webpackConfig.resolve,
       alias: {
