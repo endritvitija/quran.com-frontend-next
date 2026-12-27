@@ -17,9 +17,11 @@ import Link, { LinkVariant } from '@/dls/Link/Link';
 import useGetRecentlyReadVerseKeys from '@/hooks/auth/useGetRecentlyReadVerseKeys';
 import useGetStreakWithMetadata from '@/hooks/auth/useGetStreakWithMetadata';
 import useGlobalReadingBookmark from '@/hooks/auth/useGlobalReadingBookmark';
+import useIsMobile from '@/hooks/useIsMobile';
 import useMappedBookmark from '@/hooks/useMappedBookmark';
 import BookmarkRemoveIcon from '@/icons/bookmark_remove.svg';
 import { selectGuestReadingBookmark } from '@/redux/slices/guestBookmark';
+import { selectIsPersistGateHydrationComplete } from '@/redux/slices/persistGateHydration';
 import { selectQuranReaderStyles } from '@/redux/slices/QuranReader/styles';
 import { selectUserState } from '@/redux/slices/session';
 import BookmarkType from '@/types/BookmarkType';
@@ -27,16 +29,23 @@ import { getMushafId } from '@/utils/api';
 import { GuestReadingBookmark } from '@/utils/bookmark';
 import { logButtonClick } from '@/utils/eventLogger';
 import { MY_QURAN_URL } from '@/utils/navigation';
-import { isMobile } from '@/utils/responsive';
 import { getPageFirstVerseKey } from '@/utils/verse';
 
 interface Props {}
 
 const ReadingSection: React.FC<Props> = () => {
   const { t } = useTranslation('home');
+  const isMobileView = useIsMobile();
+  const isPersistGateHydrationComplete = useSelector(selectIsPersistGateHydrationComplete);
   const { isFirstTimeGuest, isGuest } = useSelector(selectUserState);
   const quranReaderStyles = useSelector(selectQuranReaderStyles);
   const guestReadingBookmark = useSelector(selectGuestReadingBookmark);
+
+  const effectiveIsGuest = !isPersistGateHydrationComplete || isGuest;
+  const effectiveIsFirstTimeGuest = isPersistGateHydrationComplete && isFirstTimeGuest;
+  const effectiveGuestReadingBookmark = isPersistGateHydrationComplete
+    ? guestReadingBookmark
+    : null;
   const mushafId = getMushafId(quranReaderStyles.quranFont, quranReaderStyles.mushafLines).mushaf;
 
   // Use global reading bookmark hook (singleton pattern)
@@ -47,8 +56,8 @@ const ReadingSection: React.FC<Props> = () => {
 
   // Get effective bookmark data from guest or logged-in state
   const effectiveBookmark: GuestReadingBookmark | null = useMemo(() => {
-    if (isGuest) {
-      return guestReadingBookmark;
+    if (effectiveIsGuest) {
+      return effectiveGuestReadingBookmark;
     }
     if (!readingBookmarkData) return null;
     return {
@@ -61,7 +70,7 @@ const ReadingSection: React.FC<Props> = () => {
           ? (readingBookmarkData.createdAt as string)
           : new Date().toISOString(),
     };
-  }, [isGuest, guestReadingBookmark, readingBookmarkData, mushafId]);
+  }, [effectiveIsGuest, effectiveGuestReadingBookmark, readingBookmarkData, mushafId]);
 
   // Use the reusable mapping hook for cross-mushaf bookmark handling
   const {
@@ -123,8 +132,8 @@ const ReadingSection: React.FC<Props> = () => {
   const hasRecentlyReadVerses = recentlyReadVerseKeys && recentlyReadVerseKeys.length > 0;
   const hasReadingSessions = hasReadingBookmark || hasRecentlyReadVerses;
 
-  const isGuestWithReadingSessions = isGuest && hasReadingSessions;
-  const isUserWithReadingSessions = !isGuest && hasReadingSessions;
+  const isGuestWithReadingSessions = effectiveIsGuest && hasReadingSessions;
+  const isUserWithReadingSessions = !effectiveIsGuest && hasReadingSessions;
 
   const { goal, streak, currentActivityDay } = useGetStreakWithMetadata({
     showDayName: true,
@@ -137,7 +146,7 @@ const ReadingSection: React.FC<Props> = () => {
   let headerText = '';
   if (isGuestWithReadingSessions || isUserWithReadingSessions) {
     headerText = t('continue-read');
-  } else if (isFirstTimeGuest || !isUserWithReadingSessions) {
+  } else if (effectiveIsFirstTimeGuest || !isUserWithReadingSessions) {
     headerText = t('start-read');
   }
 
@@ -177,7 +186,7 @@ const ReadingSection: React.FC<Props> = () => {
         </div>
       </Card>
     ) : (
-      <>{!isMobile() && <NoGoalOrStreakCard />}</>
+      <>{!isMobileView && <NoGoalOrStreakCard />}</>
     );
 
   const newCard = <NewCard />;
@@ -197,7 +206,7 @@ const ReadingSection: React.FC<Props> = () => {
     );
   }
 
-  if (isFirstTimeGuest || !isUserWithReadingSessions) {
+  if (effectiveIsFirstTimeGuest || !isUserWithReadingSessions) {
     return (
       <>
         {header}
@@ -214,8 +223,8 @@ const ReadingSection: React.FC<Props> = () => {
     );
   }
 
-  if (!isGuest) {
-    if (isMobile()) {
+  if (!effectiveIsGuest) {
+    if (isMobileView) {
       return (
         <>
           {header}
@@ -241,7 +250,7 @@ const ReadingSection: React.FC<Props> = () => {
     );
   }
 
-  if (isFirstTimeGuest) {
+  if (effectiveIsFirstTimeGuest) {
     return (
       <>
         {header}

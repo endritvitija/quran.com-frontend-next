@@ -57,6 +57,7 @@ vi.mock('@/hooks/auth/useGetRecentlyReadVerseKeys', () => ({
 vi.mock('@/hooks/auth/useGetStreakWithMetadata', () => ({
   default: () => ({ goal: null, streak: null, currentActivityDay: null }),
 }));
+vi.mock('@/hooks/useIsMobile', () => ({ default: () => false }));
 vi.mock('@/redux/slices/session', () => ({ selectUserState: (s: any) => s.session }));
 vi.mock('@/redux/slices/QuranReader/styles', () => ({
   selectQuranReaderStyles: (s: any) => s.quranReaderStyles,
@@ -66,6 +67,7 @@ vi.mock('react-redux', () => {
     session: { isGuest: true, isFirstTimeGuest: false },
     quranReaderStyles: { quranFont: 'hafs', mushafLines: 15 },
     guestBookmark: { readingBookmark: 'page:2:1:1' },
+    persistGateHydration: { isPersistGateHydrationComplete: true },
   } as any;
   return {
     useSelector: (selector: (s: any) => any) =>
@@ -112,6 +114,7 @@ describe('ReadingSection', () => {
             createdAt: new Date().toISOString(),
           },
         },
+        persistGateHydration: { isPersistGateHydrationComplete: true },
       },
     };
     render(<ReadingSection />);
@@ -137,6 +140,7 @@ describe('ReadingSection', () => {
             createdAt: new Date().toISOString(),
           },
         },
+        persistGateHydration: { isPersistGateHydrationComplete: true },
       },
     };
     render(<ReadingSection />);
@@ -166,6 +170,7 @@ describe('ReadingSection', () => {
             createdAt: new Date().toISOString(),
           },
         },
+        persistGateHydration: { isPersistGateHydrationComplete: true },
       },
     };
     render(<ReadingSection />);
