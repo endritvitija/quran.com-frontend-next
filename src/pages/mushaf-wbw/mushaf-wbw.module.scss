@@ -1,0 +1,545 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-medium);
+  padding-block: var(--spacing-medium);
+}
+
+@font-face {
+  font-family: 'v4-surah-name';
+  src: url('https://static-cdn.tarteel.ai/qul/fonts/surah_names_v4/surah_names.ttf')
+    format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'surah-name-v2-icon';
+  src: url('/fonts/quran/surah-names/v2/surah-name-v2.ttf') format('truetype');
+  font-display: swap;
+}
+
+.exportMode {
+  --mushaf-export-mode: 1;
+}
+
+.orphanSensitivePage {
+  --mushaf-orphan-sensitive-page: 1;
+}
+
+.toolbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-medium);
+  padding: var(--spacing-medium);
+  border: 1px solid var(--color-borders-hairline);
+  border-radius: var(--border-radius-rounded);
+  background: var(--color-background-default);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xlarge);
+}
+
+.subtitle {
+  margin: var(--spacing-xxsmall) 0 0;
+  color: var(--color-text-faded);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-small);
+}
+
+.progress {
+  color: var(--color-text-faded);
+  white-space: nowrap;
+}
+
+.mushaf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-medium);
+}
+
+.printOnlyBlankFirstPage {
+  display: none;
+}
+
+.page {
+  border: 1px solid var(--color-borders-hairline);
+  border-radius: var(--border-radius-rounded);
+  background: var(--color-background-default);
+  padding: var(--spacing-medium);
+  position: relative;
+}
+
+#mushaf-page-2,
+#mushaf-page-3 {
+  padding-block-start: 200px !important;
+}
+
+.firstTwoPageLayout {
+  padding-block-start: 0;
+}
+
+.pageLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxsmall);
+  padding-block-end: calc(var(--spacing-medium) + var(--spacing-xxsmall));
+}
+
+.pageWithMetaHeader .pageLines {
+  padding-block-start: calc(var(--spacing-small) + 2px);
+}
+
+.pageMetaHeader {
+  position: absolute;
+  inset-inline: var(--spacing-medium);
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  // gap: var(--spacing-medium);
+  // background-color: red !important;
+  padding: 0 0 0;
+  border-block-end: 1px solid color-mix(in srgb, var(--color-borders-hairline) 88%, transparent);
+}
+
+.pageMetaLeftGroup {
+  min-inline-size: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-small);
+}
+
+.pageMetaItem {
+  color: var(--color-text-default);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.pageMetaLeft {
+  display: block;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pageMetaCenter {
+  display: inline-block;
+  flex-shrink: 0;
+  text-align: start;
+  white-space: nowrap;
+  color: var(--color-text-default);
+}
+
+.pageMetaRight {
+  display: block;
+  flex-shrink: 0;
+  text-align: end;
+  white-space: nowrap;
+  font-family: 'v4-surah-name', 'surah-name-v2-icon';
+  font-size: clamp(1.7rem, 2.8vw, 2.2rem);
+  line-height: 1;
+  font-weight: var(--font-weight-normal);
+  letter-spacing: 0;
+  direction: rtl;
+  transform: translateY(-1px);
+}
+
+.pageFooter {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 0;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 10px;
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-faded);
+  letter-spacing: 0;
+  line-height: 1;
+  text-align: center;
+}
+
+.surahStart {
+  margin-block: var(--spacing-small) var(--spacing-xxsmall);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.surahStartFirstTwoPageLayout {
+  // margin-block: 0 var(--spacing-small);
+  padding-block: 0;
+}
+
+.surahBorderRow {
+  inline-size: 100%;
+  position: relative;
+}
+
+.surahBorderSvg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  position: relative;
+  z-index: 0;
+}
+
+.surahNameGlyph {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: min(60%, 28rem);
+  font-family: 'v4-surah-name', 'surah-name-v2-icon';
+  font-variant-ligatures: common-ligatures contextual;
+  font-feature-settings: 'liga' 1, 'calt' 1;
+  font-size: clamp(2.9rem, 4.8vw, 3.9rem);
+  line-height: 1;
+  font-weight: var(--font-weight-normal);
+  color: var(--color-text-default);
+  text-align: center;
+  white-space: nowrap;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.surahStart:not(.surahStartFirstTwoPageLayout) .surahNameGlyph {
+  font-size: clamp(3.2rem, 5.2vw, 4.2rem);
+}
+
+.surahCircleMeta {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: clamp(2.1rem, 3.6vw, 2.8rem);
+  block-size: clamp(2.1rem, 3.6vw, 2.8rem);
+  text-align: center;
+  pointer-events: none;
+}
+
+.surahCircleMetaLeft {
+  inset-inline-start: 18.5%;
+}
+
+.surahCircleMetaRight {
+  inset-inline-end: 18.5%;
+}
+
+.surahCircleMetaLabel {
+  font-size: clamp(1rem, 1.1vw, 1rem);
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
+}
+
+.surahCircleMetaValue {
+  margin-block-start: 1px;
+  font-size: clamp(0.78rem, 1.6vw, 1rem);
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
+}
+
+.bismillahRow {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--spacing-xxsmall);
+  padding-block: 2px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.bismillahRowFirstTwoPageLayout {
+  margin-block-start: 0;
+}
+
+.bismillahUnicode {
+  display: block;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.line {
+  break-inside: avoid;
+}
+
+.centeredLine [data-testid^='verse-arabic-'] > div {
+  justify-content: center !important;
+  gap: 0.55rem !important;
+}
+
+.firstTwoPageLayout .line {
+  margin-block: 1px;
+}
+
+.status {
+  min-block-size: 30vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-faded);
+}
+
+.loadMoreSentinel {
+  min-block-size: 5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.surahDirectorySection {
+  margin-block-start: var(--spacing-medium);
+}
+
+.surahDirectoryFrame {
+  border: 0;
+  padding: var(--spacing-small);
+  background: var(--color-background-default);
+}
+
+.surahDirectoryTitle {
+  margin: 0 0 var(--spacing-small);
+  text-align: center;
+  font-size: var(--font-size-large);
+  font-weight: var(--font-weight-bold);
+}
+
+.surahDirectoryTable {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.surahDirectoryTable th,
+.surahDirectoryTable td {
+  border: 1px solid #f0f0f0;
+  padding: 6px 8px;
+  font-size: var(--font-size-small);
+  line-height: 1.2;
+}
+
+.surahDirectoryTable thead th {
+  background: color-mix(
+    in srgb,
+    var(--color-background-inverse) 6%,
+    var(--color-background-default)
+  );
+  font-weight: var(--font-weight-bold);
+}
+
+.surahDirectoryTable th:nth-child(1),
+.surahDirectoryTable td:nth-child(1),
+.surahDirectoryTable th:nth-child(3),
+.surahDirectoryTable td:nth-child(3),
+.surahDirectoryTable th:nth-child(4),
+.surahDirectoryTable td:nth-child(4) {
+  text-align: center;
+}
+
+.surahDirectoryTable th:nth-child(1),
+.surahDirectoryTable td:nth-child(1) {
+  inline-size: 9%;
+}
+
+.surahDirectoryTable th:nth-child(2),
+.surahDirectoryTable td:nth-child(2) {
+  inline-size: 46%;
+}
+
+.surahDirectoryTable th:nth-child(3),
+.surahDirectoryTable td:nth-child(3) {
+  inline-size: 14%;
+}
+
+.surahDirectoryTable th:nth-child(4),
+.surahDirectoryTable td:nth-child(4) {
+  inline-size: 16%;
+}
+
+.surahDirectoryTable th:nth-child(5),
+.surahDirectoryTable td:nth-child(5) {
+  inline-size: 15%;
+  direction: rtl;
+  text-align: end;
+}
+
+@media (max-width: 900px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .actions {
+    inline-size: 100%;
+    justify-content: space-between;
+  }
+
+  .progress {
+    white-space: normal;
+  }
+
+  .surahDirectoryTable th,
+  .surahDirectoryTable td {
+    padding: 5px 6px;
+    font-size: var(--font-size-xsmall);
+  }
+}
+
+@media print {
+  .toolbar,
+  .loadMoreSentinel {
+    display: none !important;
+  }
+
+  .container {
+    padding: 0;
+    margin: 0;
+  }
+
+  .mushaf {
+    gap: 0;
+  }
+
+  .printOnlyBlankFirstPage {
+    display: block !important;
+    break-after: page;
+    page-break-after: always;
+    min-block-size: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .page {
+    border: 0;
+    border-radius: 0;
+    padding: 2mm 1mm 0;
+    margin: 0;
+    min-block-size: 100%;
+    break-after: page;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #mushaf-page-2,
+  #mushaf-page-3 {
+    margin-block-start: 50px !important;
+  }
+
+  .surahStart {
+    margin-block: 3.5mm 0.8mm;
+  }
+
+  .firstTwoPageLayout {
+    padding-block-start: 0 !important;
+  }
+
+  .surahStartFirstTwoPageLayout {
+    margin-block: 0 0.8mm !important;
+    padding-block: 0 5mm !important;
+  }
+
+  .firstTwoPageLayout .line {
+    margin-block: 0 !important;
+  }
+
+  .bismillahRow {
+    margin-block: 2.5mm 0.4mm;
+    padding-block: 0.2mm;
+  }
+
+  .bismillahRowFirstTwoPageLayout {
+    margin-block-start: 0 !important;
+    padding-block-end: 5mm !important;
+  }
+
+  .pageWithMetaHeader .pageLines {
+    padding-block-start: 4.6mm;
+  }
+
+  .pageLines {
+    flex: 1;
+    min-block-size: 0;
+    padding-block-end: 0.2mm;
+  }
+
+  // Ensure the first rendered content on printed pages starts flush at the top.
+  .pageLines > :first-child {
+    margin-block-start: 0 !important;
+    padding-block-start: 0 !important;
+  }
+
+  .pageLines > :first-child .surahStart,
+  .pageLines > :first-child .surahStartFirstTwoPageLayout,
+  .pageLines > :first-child .bismillahRow,
+  .pageLines > :first-child .bismillahRowFirstTwoPageLayout {
+    margin-block-start: 0 !important;
+    padding-block-start: 0 !important;
+  }
+
+  .pageMetaHeader {
+    inset-block-start: 0;
+    inset-inline: 0mm;
+    gap: 2mm;
+    padding: 0.2mm 0 0mm;
+    border-block-end-width: 0.3mm;
+  }
+
+  .pageMetaItem {
+    font-size: 7.5pt;
+  }
+
+  .pageMetaRight {
+    font-size: 15pt;
+  }
+
+  .pageFooter {
+    inset-block-end: 0;
+    font-size: 8.5pt;
+    font-weight: 400;
+    line-height: 1;
+    margin-block-end: 0;
+  }
+
+  .surahDirectorySection {
+    margin-block-start: 0;
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .surahDirectoryFrame {
+    border: 0;
+    padding: 2mm;
+  }
+
+  .surahDirectoryTitle {
+    margin-block-end: 2mm;
+    font-size: 11pt;
+  }
+
+  .surahDirectoryTable th,
+  .surahDirectoryTable td {
+    padding: 1.1mm 1.4mm;
+    font-size: 8pt;
+  }
+}

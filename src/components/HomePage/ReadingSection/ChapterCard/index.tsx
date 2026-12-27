@@ -8,13 +8,12 @@ import Card from '@/components/HomePage/Card';
 import DataContext from '@/contexts/DataContext';
 import Button, { ButtonSize } from '@/dls/Button/Button';
 import IconContainer, { IconSize } from '@/dls/IconContainer/IconContainer';
-import Link, { LinkVariant } from '@/dls/Link/Link';
+import useIsMobile from '@/hooks/useIsMobile';
 import ArrowIcon from '@/icons/arrow.svg';
 import { getChapterData } from '@/utils/chapter';
 import { logButtonClick } from '@/utils/eventLogger';
 import { toLocalizedNumber } from '@/utils/locale';
 import { getChapterWithStartingVerseUrl, getPageNavigationUrl } from '@/utils/navigation';
-import { isMobile } from '@/utils/responsive';
 
 type Props = {
   surahNumber: number;
@@ -30,6 +29,7 @@ const ChapterCard: React.FC<Props> = ({
   isContinueReading = false,
 }) => {
   const { t, lang } = useTranslation('home');
+  const isMobileView = useIsMobile();
   const chaptersData = useContext(DataContext);
   const surahNumberString = surahNumber.toString();
   const chapterData = getChapterData(chaptersData, surahNumberString);
@@ -47,7 +47,12 @@ const ChapterCard: React.FC<Props> = ({
     : getChapterWithStartingVerseUrl(`${surahNumber}:${verseNumber}`);
 
   return (
-    <Card className={styles.chapterCard} link={link} testId="chapter-card">
+    <Card
+      className={styles.chapterCard}
+      link={link}
+      testId="chapter-card"
+      onClick={isContinueReading ? onContinueReadingClicked : undefined}
+    >
       <div className={styles.surahContainer}>
         <div className={styles.surahName} translate="no">
           {surahNumberString.padStart(3, '0')}
@@ -59,22 +64,20 @@ const ChapterCard: React.FC<Props> = ({
             </span>
             <span className={styles.translatedName} translate="no">
               {' '}
-              {isMobile() ? `${chapterData.translatedName}` : `(${chapterData.translatedName})`}
+              {isMobileView ? `${chapterData.translatedName}` : `(${chapterData.translatedName})`}
             </span>
           </div>
           {isContinueReading ? (
-            <Link href={link} variant={LinkVariant.Primary} onClick={onContinueReadingClicked}>
-              <div className={styles.continueReading}>
-                <span>{t('common:verse')}</span>
-                <span>{toLocalizedNumber(verseNumber, lang)}</span>
-                <IconContainer
-                  size={IconSize.Xsmall}
-                  icon={<ArrowIcon />}
-                  shouldForceSetColors={false}
-                  className={styles.continueReadingArrowIcon}
-                />
-              </div>
-            </Link>
+            <div className={styles.continueReading}>
+              <span>{t('common:verse')}</span>
+              <span>{toLocalizedNumber(verseNumber, lang)}</span>
+              <IconContainer
+                size={IconSize.Xsmall}
+                icon={<ArrowIcon />}
+                shouldForceSetColors={false}
+                className={styles.continueReadingArrowIcon}
+              />
+            </div>
           ) : (
             <Button
               size={ButtonSize.Small}
