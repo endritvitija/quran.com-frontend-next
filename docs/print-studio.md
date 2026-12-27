@@ -19,9 +19,10 @@ the reading views. The selected settings and named presets stay in this browser'
    offers twelve pages, a surah, a starting ayah, a continuous range or exact generated pages. A
    surah or ayah selection starts a new layout at page 1. Generated pages retain full-book
    placement, numbering and parity.
-2. Set paper, typography and spacing in the sidebar. Lengths use the document unit. Type and spacing
-   use points. Line heights are multipliers. A side-specific opening may insert an intentional
-   blank. The extra binding gutter is inside the trim and outside the text area.
+2. Set paper, typography and spacing in the sidebar. Type uses points. Traditional spacing uses the
+   document unit. Other layouts use points for spacing. Line heights are multipliers. A
+   side-specific opening may insert an intentional blank. The extra binding gutter is inside the
+   trim and outside the text area.
 3. Use **Optimize layout** for a comparison. It tries a bounded set of alternatives. Typeface sizes
    and margins can only decrease with permission. Smart estimates sample nine sections including
    long verses and short surahs. Target mode paginates the candidates fully. Counts are estimates
@@ -33,6 +34,39 @@ the reading views. The selected settings and named presets stay in this browser'
    export includes the complete Quran. Both quality options preserve vector text. Compact mode
    compresses PDF objects. Print at actual size with extra browser/printer scaling disabled. When
    bleed is enabled the trim box specifies the finished book size.
+
+## Traditional Compact Mushaf
+
+Choose **B5 — Traditional Word-by-Word** in the preset menu. **El-Bekare · 2:17–24** opens the
+reference passage. **First six pages** returns to the book. To use your current paper and type
+sizes, select **Layout → Traditional Compact Mushaf** instead.
+
+- [First six physical pages](../exports/print-studio/Traditional-six.pdf)
+- [El-Bekare 2:17–24](../exports/print-studio/Traditional-2-17-24.pdf)
+- [Preview screenshot](../exports/print-studio/Traditional-reference.png)
+- [Measured comparison](../exports/print-studio/Traditional-comparison.png)
+
+**Traditional style** controls the word palette, verse markers, vector frame, separators and row
+limit. **Spacing** sets the gap between rows around each rule. The rule thickness is reserved
+separately. The frame occupies the existing margins and needs at least 6 mm per side. **Book
+elements** controls the running header. When multiple surah names require another line, the engine
+reserves additional height before placing rows.
+
+The preset uses Uthmanic V2 at 17 pt and Source Serif 4 at 8 pt. Arabic header names use Naskh
+because V2 is indexed by Quran word and page. The word index controls alternating colors across
+pages and reflowed selections. The V2 data provides whole-word glyphs and no verified letter-level
+Tajweed colors. The medallion setting retains V2 verse ornaments and adds a small number below.
+
+**Compare layouts** paginates both complete books with matched paper, margins, header and footer
+allowances, fonts and sizes. It also tests row limits of 12 through 15 against automatic fitting.
+The recommendation weighs page count, unused height and variation in rows per page. A limit that no
+page can reach is excluded. These measurements use ISO B5 with 15 mm inner, 9 mm outer and 10 mm top
+and bottom margins, a 7 mm header and no footer or extra gutter.
+
+| Layout      | Words per row | Rows per page | Words per page | Height used | Estimated pages | Exact pages |
+| ----------- | ------------: | ------------: | -------------: | ----------: | --------------: | ----------: |
+| Smart       |           9.3 |          11.5 |          107.1 |       98.6% |             749 |         723 |
+| Traditional |          10.4 |          12.6 |          131.7 |       98.0% |             614 |         588 |
 
 ## Measured starting points
 
