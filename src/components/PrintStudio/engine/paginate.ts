@@ -3,8 +3,9 @@
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
 /* eslint-disable max-lines */
 import { compose, Row } from './compose';
+import { Header, runningHeader } from './header';
 import { Measure } from './measure';
-import { geometry, isLeft, Settings } from './settings';
+import { geometry, isLeft, Settings, compact, separator } from './settings';
 import { Word } from './source';
 
 export const opening = (w: Word) => w.v === 1 && w.p === 1;
@@ -25,6 +26,7 @@ export interface Page {
   rows: Placed[];
   used: number;
   blank: boolean;
+  header?: Header;
 }
 export type Progress = (message: string) => void;
 export const pause = () =>
@@ -36,7 +38,7 @@ export const rowCount = (pages: Page[]) => pages.flatMap((p) => p.rows).length;
 function pageBreak(rows: Row[], i: number, s: Settings, height: number, n: number, final: boolean) {
   const original = s.mode === 'Original Mushaf';
   const fixed = s.mode === 'Fixed lines';
-  const limit = fixed ? s.rows : Infinity;
+  const limit = fixed || (compact(s) && !s.autoRows) ? s.rows : Infinity;
   let used = 0;
   let j = i;
   const start = first(rows[i]);
@@ -49,7 +51,7 @@ function pageBreak(rows: Row[], i: number, s: Settings, height: number, n: numbe
     ) {
       break;
     }
-    const need = row.height + intro(s, w) + (j === i ? 0 : s.space);
+    const need = row.height + intro(s, w) + (j === i ? 0 : s.space + separator(s));
     if (used + need > height) {
       if (j === i || original || (fixed && s.strict)) {
         throw Error(
@@ -77,7 +79,13 @@ function pageBreak(rows: Row[], i: number, s: Settings, height: number, n: numbe
   }
   return j;
 }
-export function paginate(rows: Row[], s: Settings, max = Infinity, final = true) {
+export function paginate(
+  rows: Row[],
+  s: Settings,
+  max = Infinity,
+  final = true,
+  meter: Measure | undefined = undefined,
+) {
   const { height } = geometry(s);
   const pages: Page[] = [];
   let i = 0;
@@ -93,11 +101,21 @@ export function paginate(rows: Row[], s: Settings, max = Infinity, final = true)
       if (pages.length >= max) break;
     }
     const n = pages.length + 1;
-    const j = pageBreak(rows, i, s, height, n, final);
+    let j = pageBreak(rows, i, s, height, n, final);
+    let header: Header | undefined;
+    if (compact(s) && meter) {
+      header = runningHeader(rows.slice(i, j), s, n, meter);
+      let reserved = 0;
+      while (header.extra > reserved) {
+        reserved = header.extra;
+        j = pageBreak(rows, i, s, height - reserved, n, final);
+        header = runningHeader(rows.slice(i, j), s, n, meter);
+      }
+    }
     const batch = rows.slice(i, j);
-    let used = 0;
+    let used = header?.extra ?? 0;
     const placed = batch.map((row, k) => {
-      const y = used + intro(s, first(row)) + (k === 0 ? 0 : s.space);
+      const y = used + intro(s, first(row)) + (k === 0 ? 0 : s.space + separator(s));
       used = y + row.height;
       return { ...row, y };
     });
@@ -109,7 +127,7 @@ export function paginate(rows: Row[], s: Settings, max = Infinity, final = true)
       });
       used += stretch * (batch.length - 1);
     }
-    pages.push({ n, rows: placed, used, blank: false });
+    pages.push({ n, rows: placed, used, blank: false, header });
     i = j;
   }
   return pages;
@@ -124,6 +142,7 @@ export async function build(
   progress: Progress,
   limit = Infinity,
   complete = true,
+  meter: Measure | undefined = undefined,
 ) {
   const { width } = geometry(s);
   const rows: Row[] = [];
@@ -151,7 +170,7 @@ export async function build(
       if (i >= stop) break;
     }
     if (Number.isFinite(limit) && rows.length >= nextCheck) {
-      const preview = paginate(rows, s, limit + 2, false);
+      const preview = paginate(rows, s, limit + 2, false, meter);
       if (
         preview.length > limit + 1 ||
         (preview.length > limit && preview[limit].rows.length >= 2)
@@ -166,5 +185,5 @@ export async function build(
       lastYield = Date.now();
     }
   }
-  return paginate(rows, s, limit, complete);
+  return paginate(rows, s, limit, complete, meter);
 }

@@ -1,7 +1,7 @@
 /* eslint-disable react-func/max-lines-per-function */
 import { Measure, arabicInk } from './measure';
 import { first, intro, Page } from './paginate';
-import { geometry, Settings } from './settings';
+import { geometry, separator, Settings } from './settings';
 import { Word } from './source';
 
 export interface Issue {
@@ -31,10 +31,13 @@ export function validate(
       warnings.push({ n, id: '', message: 'Intentional blank for the selected opening side.' });
       return;
     }
-    let bottom = 0;
-    rows.forEach((row) => {
+    let bottom = pages[index].header?.extra ?? 0;
+    rows.forEach((row, rowIndex) => {
       const { id } = first(row);
-      if (row.y - intro(s, first(row)) < bottom - 0.01 || row.y + row.height > height + 0.01) {
+      if (
+        row.y - intro(s, first(row)) < bottom + (rowIndex ? s.space + separator(s) : 0) - 0.01 ||
+        row.y + row.height > height + 0.01
+      ) {
         throw Error(`Overlapping rows on page ${n}, ${id}. Increase page height.`);
       }
       bottom = row.y + row.height;

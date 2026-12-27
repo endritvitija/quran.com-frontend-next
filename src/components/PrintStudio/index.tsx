@@ -19,9 +19,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+import LayoutReport from './Comparison';
 import { stats } from './engine/book';
 import { fontCss } from './engine/measure';
-import { geometry } from './engine/settings';
+import { compact, geometry } from './engine/settings';
 import Preview from './Preview';
 import ScopeForm, { initial, scopeLabel } from './Scope';
 import SettingsPanel from './SettingsPanel';
@@ -67,12 +68,13 @@ export default function Studio() {
     go(0);
   }, [scope, book]);
   useEffect(() => {
-    if (modal || comparison) pop.current?.showModal();
+    if (modal || comparison || job.layouts) pop.current?.showModal();
     else pop.current?.close();
-  }, [modal, comparison]);
+  }, [modal, comparison, job.layouts]);
   const close = () => {
     dialog('');
     compare(undefined);
+    job.setLayouts(undefined);
   };
   const checked =
     book &&
@@ -166,6 +168,24 @@ export default function Studio() {
                 <ChartNoAxesColumn size={16} />
                 {count}
               </button>
+              {compact(s) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    setScope(
+                      inRange ? initial : { ...initial, selection: { from: 2017, to: 2024 } },
+                    )
+                  }
+                >
+                  <BookOpen size={15} />
+                  {inRange ? 'First six pages' : 'El-Bekare · 2:17–24'}
+                </button>
+              )}
+              <button type="button" disabled={busy || !checked} onClick={() => job.compareBooks()}>
+                <ChartNoAxesColumn size={15} />
+                Compare layouts
+              </button>
               <button type="button" disabled={busy} onClick={() => job.refresh(true)}>
                 <Calculator size={15} />
                 Calculate exact page count
@@ -232,6 +252,7 @@ export default function Studio() {
       </footer>
       <dialog ref={pop} className={css.modal} onCancel={close}>
         <div className={css.modalTitle}>
+          {job.layouts && 'Compare layouts'}
           {comparison ? 'Optimize layout' : modal}
           <button type="button" aria-label="Close" title="Close" onClick={close}>
             <X size={18} />
@@ -241,10 +262,10 @@ export default function Studio() {
           <ScopeForm
             preview={modal === 'Preview range'}
             scope={scope}
-            submit={(choice, compact) => {
+            submit={(choice, compress) => {
               close();
               if (modal === 'Preview range') setScope(choice);
-              else job.exportPDF(choice, compact);
+              else job.exportPDF(choice, compress);
             }}
           />
         )}
@@ -277,6 +298,7 @@ export default function Studio() {
             </button>
           </div>
         )}
+        {job.layouts && <LayoutReport result={job.layouts} />}
         {modal === 'Validation' && (
           <div className={css.info}>
             <strong>

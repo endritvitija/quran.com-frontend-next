@@ -1,7 +1,8 @@
 /* eslint-disable react-func/max-lines-per-function */
 /* eslint-disable no-continue */
 import { block, Block, Measure, Variant } from './measure';
-import { Settings } from './settings';
+import { gapPenalty, metrics, fittedMetrics } from './metrics';
+import { Settings, compact, separator } from './settings';
 import { Word } from './source';
 
 export interface Cell extends Variant {
@@ -21,18 +22,6 @@ interface Break {
   next: number;
   depth: number;
   score: number;
-}
-function metrics(s: Settings, up: number, down: number, depth: number) {
-  const band = Math.max(up + down + 2, s.size * s.leading, s.markers ? s.size * 1.1 + 1 : 0);
-  const extra = band - up - down - 2;
-  const baseline = 1 + up + extra * ({ Top: 0, Middle: 0.5, Bottom: 1 }[s.align] ?? 0.5);
-  const advance = s.translation * Math.max(s.line, 1.22);
-  return {
-    baseline,
-    advance,
-    translationY: band + s.gap + s.translation * 0.95,
-    height: band + s.gap + advance * depth + 1,
-  };
 }
 function prefer(blocks: Block[], i: number, s: Settings, width: number, cost: number[]): Break {
   const original = s.mode === 'Original Mushaf';
@@ -71,13 +60,25 @@ function prefer(blocks: Block[], i: number, s: Settings, width: number, cost: nu
       const final = j + 1 === blocks.length;
       const { height } = metrics(s, up, down, d + 1);
       const sparse = slack * slack * (final ? 18 : 110) + (i === j && blocks.length > 1 ? 55 : 0);
-      const score = height + s.space + sparse + penalties[d] + cost[j + 1] - (word.end ? 1.8 : 0);
+      let score = height + s.space + sparse + penalties[d] + cost[j + 1] - (word.end ? 1.8 : 0);
+      if (compact(s)) {
+        const loose = gapPenalty(s, slack, width, Math.max(1, j - i), final);
+        const costToEnd = height + s.space + separator(s) + cost[j + 1];
+        score = costToEnd + loose + penalties[d] * 0.4 + (j === i ? 30 : 0);
+      }
       if (score < best.score) best = { next: j + 1, depth: d + 1, score };
     }
   }
   return best;
 }
-function position(blocks: Block[], depth: number, s: Settings, width: number): Row {
+function position(
+  blocks: Block[],
+  depth: number,
+  s: Settings,
+  width: number,
+  measure: Measure,
+  final: boolean,
+): Row {
   let used = 0;
   let up = 0;
   let down = 0;
@@ -91,9 +92,18 @@ function position(blocks: Block[], depth: number, s: Settings, width: number): R
   // Spend spare width on fewer line breaks without increasing row height.
   const spaces = cells.length - 1;
   let spare = width - used - spaces * s.minGap;
-  cells.forEach((cell, i) => {
+  // Unwrap the least disruptive pairs first. A single long gloss should not
+  // consume all spare width and leave uneven gaps between the Arabic words.
+  const order = cells.map((cell, i) => ({
+    cell,
+    i,
+    overhang: blocks[i].variants[0].width - cell.marker - blocks[i].ink.width,
+  }));
+  if (compact(s)) order.sort((a, b) => a.overhang - b.overhang);
+  const reserve = compact(s) ? Math.min(spare, spaces * (s.preferredGap - s.minGap)) : 0;
+  order.forEach(({ cell, i }) => {
     const choice = blocks[i].variants.find(
-      (v) => v.width - cell.width <= spare && v.width - cell.marker <= s.wrap + 2,
+      (v) => v.width - cell.width <= spare - reserve && v.width - cell.marker <= s.wrap + 2,
     );
     if (choice) {
       spare -= choice.width - cell.width;
@@ -105,6 +115,10 @@ function position(blocks: Block[], depth: number, s: Settings, width: number): R
   if (s.justify === 'Smart' && spaces > 0 && (used + spaces * gap) / width > 0.63) {
     gap = Math.min(s.maxGap, (width - used) / spaces);
   }
+  if (compact(s) && spaces > 0 && s.justify === 'Smart') {
+    const full = (width - used) / spaces;
+    gap = final && full > s.maxGap ? s.preferredGap : Math.min(s.maxGap, full);
+  }
   used += spaces * gap;
   let right = s.justify === 'Center' ? (width + used) / 2 : width;
   cells.forEach((cell) => {
@@ -112,7 +126,7 @@ function position(blocks: Block[], depth: number, s: Settings, width: number): R
     Object.assign(cell, { x: right });
     right -= gap;
   });
-  return { ...metrics(s, up, down, Math.max(...cells.map((c) => c.lines.length))), cells, used };
+  return { ...fittedMetrics(s, cells, up, down, measure), cells, used };
 }
 export function compose(words: Word[], s: Settings, width: number, measure: Measure): Row[] {
   const blocks = words.map((w) => block(w, s, measure, width));
@@ -130,7 +144,7 @@ export function compose(words: Word[], s: Settings, width: number, measure: Meas
         `Mushaf page ${words[i].page}, line ${words[i].line} (${words[i].id}) is too wide. Try automatic fitting or a wider page.`,
       );
     }
-    result.push(position(blocks.slice(i, next), depth, s, width));
+    result.push(position(blocks.slice(i, next), depth, s, width, measure, next === blocks.length));
     i = next;
   }
   return result;

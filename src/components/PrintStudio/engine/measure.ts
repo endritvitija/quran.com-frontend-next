@@ -1,6 +1,7 @@
 /* eslint-disable no-continue */
 /* eslint-disable @typescript-eslint/naming-convention -- Format and typeface names are display strings. */
-import { Settings } from './settings';
+import { markerWidth } from './metrics';
+import { Settings, compact } from './settings';
 import { Word } from './source';
 import { pageFace, v2 } from './v2';
 
@@ -27,7 +28,7 @@ export function arabicFace(s: Settings, text: string) {
 }
 export async function loadFonts(s: Settings) {
   const required = new Set([s.latin]);
-  if (s.arabic !== v2) required.add('Naskh');
+  if (s.arabic !== v2 || (compact(s) && s.arabicTitle)) required.add('Naskh');
   if (s.arabic === 'Hafs + Naskh') required.add('Hafs');
   await Promise.all(
     Array.from(required).map(async (name) => {
@@ -140,17 +141,17 @@ export function arabicInk(word: Word, s: Settings, measure: Measure) {
   };
 }
 export function block(word: Word, s: Settings, measure: Measure, width: number): Block {
-  const { ink, marker } = arabicInk(word, s, measure);
-  const room = width - marker - 2;
+  const { ink, marker: base } = arabicInk(word, s, measure);
+  const marker = base ? markerWidth(base, word.v, s, measure) : 0;
+  const pad = compact(s) ? 0.4 : 2;
+  const room = width - marker - pad;
   const variants = wraps(word.sq, measure, Math.min(room, s.wrap))
-    .map((v) => ({ ...v, width: Math.max(ink.width, v.width) + 2 + marker }))
+    .filter((v) => !compact(s) || v.lines.length <= 3)
+    .map((v) => ({ ...v, width: Math.max(ink.width, v.width) + pad + marker }))
     .filter((v, i, list) => v.width <= width && (i === 0 || v.width < list[i - 1].width));
   if (!variants.length) {
-    throw Error(
-      `Word ${word.id} needs more than ${width.toFixed(
-        1,
-      )} pt. Enlarge the page, reduce margins or decrease type size.`,
-    );
+    const available = width.toFixed(1);
+    throw Error(`Word ${word.id} exceeds ${available} pt. Increase the width or reduce type size.`);
   }
   return { word, ink, variants, marker };
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Book, calculate, estimate, Job } from './engine/book';
+import compareLayouts, { Comparison } from './engine/comparison';
 import { optimize } from './engine/optimizer';
 import { Settings } from './engine/settings';
 import { range } from './engine/source';
@@ -15,6 +16,7 @@ export default function useJob(s: Settings, scope: Scope) {
   const [error, fail] = useState('');
   const [busy, busySet] = useState(true);
   const [showFull, show] = useState(false);
+  const [layouts, setLayouts] = useState<Comparison>();
   const [comparison, compare] = useState<Awaited<ReturnType<typeof optimize>>>();
   const active = useRef<AbortController>();
   const scheduled = useRef<ReturnType<typeof setTimeout>>();
@@ -82,6 +84,7 @@ export default function useJob(s: Settings, scope: Scope) {
   useEffect(() => {
     active.current?.abort();
     fail('');
+    setLayouts(undefined);
     setExact(undefined);
     setApprox(undefined);
     busySet(true);
@@ -92,6 +95,15 @@ export default function useJob(s: Settings, scope: Scope) {
       active.current?.abort();
     };
   }, [s, scope, refresh]);
+  const compareBooks = () =>
+    run(async (job) => {
+      const report = await compareLayouts(s, job);
+      job.signal.throwIfAborted();
+      setLayouts(report);
+      if (s.mode === 'Smart' && s.head >= 6) setExact(report.smart.exact);
+      if (s.mode === 'Traditional Compact Mushaf') setExact(report.classic.exact);
+      return 'Comparison ready';
+    });
   const optimizeBook = () =>
     run(async (job) => {
       const result = await optimize(s, job);
@@ -128,6 +140,9 @@ export default function useJob(s: Settings, scope: Scope) {
     comparison,
     compare,
     cancel,
+    layouts,
+    setLayouts,
+    compareBooks,
     optimizeBook,
     exportPDF,
   };

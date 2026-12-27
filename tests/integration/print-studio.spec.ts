@@ -175,3 +175,57 @@ test('preset edits, optimizer and a reflowed ayah preserve the original text', a
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label'))),
   ).toEqual([...arabic, '٣٠']);
 });
+
+test('traditional B5 pairs, automatic density trials and reference passage', async ({
+  page,
+}, info) => {
+  test.setTimeout(180000);
+  await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
+  await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
+  const sheet = page.locator('article');
+  await expect(sheet.getByText('البقرة')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
+  const previews: string[] = [];
+  for (let n = 1; n <= 6; n += 1) {
+    await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
+    previews.push(await sheet.locator('div svg').innerHTML());
+    await sheet.screenshot({ path: info.outputPath(`page-${n}.png`) });
+    if (n < 6) await page.getByTitle('Next page').click();
+  }
+  await page.getByText('Compare layouts', { exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Exact pages')).toBeVisible({ timeout: 90000 });
+  const counts = await dialog
+    .locator('table')
+    .first()
+    .locator('tbody tr')
+    .last()
+    .locator('td')
+    .allTextContents();
+  expect(Number(counts[1])).toBeLessThan(Number(counts[0]));
+  await expect(dialog.locator('table').last().locator('tbody tr')).toHaveCount(5);
+  await dialog.screenshot({ path: info.outputPath('comparison.png') });
+  await dialog.getByTitle('Close').click();
+  await page.getByText('Calculate exact page count').first().click();
+  await expect(page.getByRole('status')).toHaveText('Layout checked');
+  for (let n = 1; n <= 6; n += 1) {
+    await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
+    expect(await sheet.locator('div svg').innerHTML()).toBe(previews[n - 1]);
+    if (n < 6) await page.getByTitle('Next page').click();
+  }
+  const pdf = await exportPdf(page, 'Generated pages');
+  expect(pdf.getPageCount()).toBe(6);
+  fs.writeFileSync(info.outputPath('Traditional-six.pdf'), await pdf.save());
+  await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
+  await expect(sheet.getByText(/El-Bekare.*17–24/)).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Layout checked');
+  await sheet.screenshot({ path: info.outputPath('reference.png') });
+  const passage = await exportPdf(page, 'Ayah range');
+  expect(passage.getPageCount()).toBe(1);
+  fs.writeFileSync(info.outputPath('Traditional-2-17-24.pdf'), await passage.save());
+  await page.getByLabel('Word colors').selectOption('Black only');
+  await page.getByLabel('Separators').selectOption('None');
+  await page.getByLabel('Page frame').selectOption('None');
+  await expect(sheet.locator('path[stroke-dasharray]')).toHaveCount(0);
+  await expect(sheet.locator('text[aria-label][fill="#80602D"]')).toHaveCount(8);
+});

@@ -125,7 +125,7 @@
   gap: 3px;
   margin: 0 6px;
   select {
-    max-inline-size: 190px;
+    max-inline-size: 254px;
     font-weight: 500;
   }
 }
@@ -213,6 +213,7 @@
     color: var(--ink);
   }
   p,
+  .wide,
   .check {
     grid-column: 1/-1;
   }
@@ -577,5 +578,28 @@
   .sheets {
     margin: auto;
     flex-shrink: 0;
+  }
+}
+.report {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  th,
+  td {
+    text-align: end;
+    padding: 6px 4px;
+    border-block-end: 1px solid var(--line);
+  }
+  th:first-child {
+    text-align: start;
+  }
+  tbody th {
+    font-weight: 400;
+  }
+  .best,
+  thead {
+    color: var(--green);
+    background: #edf5f2;
   }
 }

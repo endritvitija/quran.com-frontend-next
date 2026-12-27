@@ -14,10 +14,12 @@ def ink(image):
     return 255.0 - np.asarray(gray, dtype=float)
 
 
-def check(path, preview):
+def check(path, preview, passage=False):
     with pymupdf.open(path) as book:
-        if path.name == "B5-six.pdf" and len(book) != 6:
+        if path.name.endswith("-six.pdf") and len(book) != 6:
             raise ValueError("Range export must contain exactly six pages")
+        if passage and len(book) != 1:
+            raise ValueError("El-Bekare 2:17–24 should fit on one page")
         for i, page in enumerate(book):
             for mm, pt in zip((176, 250), (page.rect.width, page.rect.height)):
                 if abs(pt - mm * 72 / 25.4) > 0.01:
@@ -28,8 +30,9 @@ def check(path, preview):
                 continue
             pix = page.get_pixmap(matrix=pymupdf.Matrix(96 / 72, 96 / 72))
             actual = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-            actual.save(path.with_name(f"proof-{i+1}.png"))
-            with Image.open(preview / f"page-{i + 1}.png") as expected:
+            actual.save(path.with_name(f"{path.stem}-proof-{i+1}.png"))
+            screenshot = "reference.png" if passage else f"page-{i + 1}.png"
+            with Image.open(preview / screenshot) as expected:
                 a, b = ink(expected), ink(actual)
             if any(abs(x - y) > 1 for x, y in zip(a.shape, b.shape)):
                 raise ValueError(f"Unexpected preview dimensions on page {i+1}")
@@ -45,7 +48,13 @@ def check(path, preview):
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
-    short, = root.glob("*/B5-six.pdf")
-    check(short, short.parent)
-    for full in root.glob("*/B5-complete.pdf"):
-        check(full, short.parent)
+    samples = list(root.glob("*/*-six.pdf"))
+    if not samples:
+        raise ValueError("No six-page proofs found")
+    for short in samples:
+        check(short, short.parent)
+        if short.name == "Traditional-six.pdf":
+            check(short.with_name("Traditional-2-17-24.pdf"), short.parent, passage=True)
+        if short.name == "B5-six.pdf":
+            for full in root.glob("*/B5-complete.pdf"):
+                check(full, short.parent)

@@ -20,6 +20,10 @@ import {
 } from 'lucide-react';
 
 import {
+  compact,
+  compactStyle,
+  traditional,
+  defaults,
   Settings,
   options,
   pageDefaults,
@@ -48,6 +52,7 @@ const physical: Key[] = [
 ];
 export default function SettingsPanel({ store }: { store: Store }) {
   const { s, edit, save, restore, remove, name, custom, list } = store;
+  const classic = compact(s);
   const [unit, setUnit] = useState<keyof typeof units>('mm');
   const field = (key: Key, label: string) => {
     const value = s[key];
@@ -68,7 +73,11 @@ export default function SettingsPanel({ store }: { store: Store }) {
     }
     if (choices) {
       return (
-        <label htmlFor={`print-${key}`} key={key}>
+        <label
+          htmlFor={`print-${key}`}
+          key={key}
+          className={['mode', 'frame', 'palette'].includes(key) ? css.wide : undefined}
+        >
           {label}
           <select
             id={`print-${key}`}
@@ -77,7 +86,27 @@ export default function SettingsPanel({ store }: { store: Store }) {
             onChange={(e) => {
               const v = e.target.value;
               if (key === 'format') edit(pageDefaults(v as Format));
-              else change(typeof value === 'number' ? +v : v);
+              else if (key === 'mode' && v === traditional) {
+                edit({
+                  ...compactStyle,
+                  head: Math.max(6, s.head),
+                  headerPage: s.number === 'Off',
+                });
+              } else if (key === 'mode' && classic) {
+                edit({
+                  mode: v,
+                  line: defaults.line,
+                  leading: defaults.leading,
+                  minGap: defaults.minGap,
+                  maxGap: defaults.maxGap,
+                  space: defaults.space,
+                  gap: defaults.gap,
+                  number: s.headerPage ? 'Center' : s.number,
+                  foot: s.headerPage ? Math.max(4, s.foot) : s.foot,
+                });
+              } else if (key === 'number' && classic && v !== 'Off') {
+                edit({ number: v, foot: Math.max(4, s.foot), headerPage: false });
+              } else change(typeof value === 'number' ? +v : v);
             }}
           >
             {choices.map((v) => (
@@ -87,7 +116,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
         </label>
       );
     }
-    if (key === 'color') {
+    if (key === 'color' || key.endsWith('Ink')) {
       return (
         <label htmlFor={`print-${key}`} key={key}>
           {label}
@@ -101,13 +130,27 @@ export default function SettingsPanel({ store }: { store: Store }) {
       );
     }
     const length = physical.includes(key);
-    const factor = length ? units.mm / units[unit] : 1;
+    const distance =
+      classic &&
+      [
+        'minGap',
+        'preferredGap',
+        'maxGap',
+        'gap',
+        'space',
+        'surahSpace',
+        'minWord',
+        'minSpace',
+      ].includes(key);
+    let factor = length ? units.mm / units[unit] : 1;
+    if (distance) factor = 1 / units[unit];
     const dimensionless = ['rows', 'target', 'leading', 'line'].includes(key);
     let suffix = dimensionless ? '' : 'pt';
-    if (length) suffix = unit;
+    if (length || distance) suffix = unit;
     const [min, max] = limits[key] || [0, 200];
     let step = 0.5;
-    if (length && unit === 'in') step = 0.01;
+    if (distance || key === 'thickness') step = 0.1;
+    if ((length || distance) && unit === 'in') step = 0.01;
     if (['rows', 'target'].includes(key)) step = 1;
     if (['line', 'leading'].includes(key)) step = 0.05;
     return (
@@ -186,6 +229,32 @@ export default function SettingsPanel({ store }: { store: Store }) {
         </>,
         true,
       )}
+      {classic &&
+        group(
+          BookOpen,
+          'Traditional style',
+          <>
+            {field('palette', 'Word colors')}
+            {field('markerStyle', 'Ayah style')}
+            {s.palette === 'Custom' && (
+              <>
+                {field('primaryInk', 'First color')}
+                {field('secondaryInk', 'Second color')}
+              </>
+            )}
+            {field('frame', 'Page frame')}
+            {field('divider', 'Separators')}
+            {s.divider !== 'None' && (
+              <>
+                {field('dividerInk', 'Rule color')}
+                {field('thickness', 'Thickness')}
+              </>
+            )}
+            {field('autoRows', 'Optimize rows automatically')}
+            {!s.autoRows && field('rows', 'Max rows per page')}
+          </>,
+          true,
+        )}
       {group(
         Scan,
         'Margins',
@@ -219,7 +288,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
           {field('translation', 'Albanian size')}
           {field('line', 'Line height')}
           {field('weight', 'Weight')}
-          {field('color', 'Text color')}
+          {!classic && field('color', 'Text color')}
           {field('wrap', 'Preferred width')}
         </>,
         true,
@@ -229,6 +298,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
         'Spacing',
         <>
           {field('minGap', 'Min word gap')}
+          {classic && field('preferredGap', 'Preferred gap')}
           {field('maxGap', 'Max word gap')}
           {field('space', 'Row gap')}
           {field('gap', 'Text gap')}
@@ -264,10 +334,18 @@ export default function SettingsPanel({ store }: { store: Store }) {
           {field('headers', 'Surah headings')}
           {field('bismillah', 'Opening Bismillah')}
           {field('markers', 'Ayah markers')}
-          {field('running', 'Running surah name')}
+          {field('running', classic ? 'Albanian surah name' : 'Running surah name')}
+          {classic && (
+            <>
+              {field('arabicTitle', 'Arabic surah name')}
+              {field('surahNumber', 'Surah number')}
+              {field('ayahRange', 'Ayah range')}
+              {field('headerPage', 'Page number in header')}
+            </>
+          )}
           {field('juz', 'Juz number')}
           {field('number', 'Page numbers')}
-          {field('border', 'Fine border')}
+          {!classic && field('border', 'Fine border')}
         </>,
       )}
       {group(

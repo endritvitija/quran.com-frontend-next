@@ -2,9 +2,10 @@
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
 import fetchWords from './data';
 import { basmala, draw } from './drawing';
+import { headerMeter } from './header';
 import { canvasMeasure, loadFonts } from './measure';
 import { build, first, hasBismillah, Page, Progress } from './paginate';
-import { checkSettings, geometry, Settings } from './settings';
+import { compact, checkSettings, geometry, Settings } from './settings';
 import { Selection, total, Word } from './source';
 import { loadPages, v2, openingGlyphs } from './v2';
 import { validate } from './validate';
@@ -39,7 +40,16 @@ async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, co
   const encoded = s.arabic === v2;
   if (encoded) await loadPages(words, job.signal, job.progress);
   const measure = canvasMeasure(s);
-  const pages = await build(words, s, measure, job.signal, job.progress, limit, complete);
+  const pages = await build(
+    words,
+    s,
+    measure,
+    job.signal,
+    job.progress,
+    limit,
+    complete,
+    compact(s) ? headerMeter(s) : undefined,
+  );
   const { width } = geometry(s);
   if (
     s.bismillah &&

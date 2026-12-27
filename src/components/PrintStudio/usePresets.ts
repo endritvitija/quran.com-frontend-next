@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-import { checkSettings, defaults, presets, Settings } from './engine/settings';
+import { checkSettings, traditionalFields, defaults, presets, Settings } from './engine/settings';
 
 export function download(file: Blob, name: string) {
   const url = URL.createObjectURL(file);
@@ -12,6 +12,11 @@ export function download(file: Blob, name: string) {
 }
 const storageKey = 'quran-print-v1';
 const initial = Object.keys(presets)[0];
+function upgrade(value: Settings) {
+  const settings = { ...traditionalFields, ...value };
+  checkSettings(settings);
+  return settings;
+}
 function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -20,8 +25,10 @@ function read() {
         saved.value.arabic = defaults.arabic;
         saved.value.latin = defaults.latin;
       }
-      checkSettings(saved.value);
-      Object.values(saved.custom).forEach((v) => checkSettings(v as Settings));
+      saved.value = upgrade(saved.value);
+      Object.keys(saved.custom).forEach((key) => {
+        saved.custom[key] = upgrade(saved.custom[key]);
+      });
       return saved as { name: string; value: Settings; custom: Record<string, Settings> };
     }
   } catch {
@@ -97,8 +104,7 @@ export function usePresets() {
     if (!file) return;
     try {
       const value = JSON.parse(await file.text());
-      checkSettings(value);
-      edit(value);
+      edit(upgrade(value));
     } catch (e) {
       window.alert((e as Error).message);
     }

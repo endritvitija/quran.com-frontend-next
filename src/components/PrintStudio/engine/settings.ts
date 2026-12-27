@@ -26,7 +26,35 @@ export const pageDefaults = (format: Format) => {
   const [top, bottom, inner, outer] = margins;
   return { format, width, height, top, bottom, inner, outer };
 };
+export const traditional = 'Traditional Compact Mushaf';
+export const traditionalFields = {
+  preferredGap: pt(1.5),
+  palette: 'Black and dark gold',
+  primaryInk: '#171717',
+  secondaryInk: '#80602D',
+  divider: 'Dotted',
+  dividerInk: '#C8C3B6',
+  thickness: 0.3,
+  frame: 'Traditional geometric',
+  markerStyle: 'Medallion',
+  arabicTitle: true,
+  surahNumber: true,
+  ayahRange: true,
+  headerPage: true,
+  autoRows: true,
+};
+export const compactStyle = {
+  mode: traditional,
+  line: 1.15,
+  leading: 1.25,
+  minGap: pt(1),
+  ...traditionalFields,
+  maxGap: pt(3),
+  space: pt(1.2),
+  gap: pt(0.7),
+};
 export const defaults = {
+  ...traditionalFields,
   ...pageDefaults('ISO B5'),
   landscape: false,
   rtl: true,
@@ -80,8 +108,29 @@ export const defaults = {
   lockSurah: false,
 };
 export type Settings = typeof defaults;
+export const traditionalPreset = {
+  ...defaults,
+  ...compactStyle,
+  top: 10,
+  bottom: 10,
+  inner: 15,
+  outer: 9,
+  gutter: 0,
+  head: 7,
+  foot: 0,
+  number: 'Off',
+  size: 17,
+  translation: 8,
+  rows: 15,
+  surahSpace: 3,
+  minWord: pt(1),
+  minSpace: pt(1),
+};
+export const compact = (s: Settings) => s.mode === traditional;
+export const separator = (s: Settings) => (compact(s) && s.divider !== 'None' ? s.thickness : 0);
 export const presets: Record<string, Settings> = {
   'B5 — Book Edition': defaults,
+  'B5 — Traditional Word-by-Word': traditionalPreset,
   'A4 — Balanced': { ...defaults, ...pageDefaults('A4'), size: 18, translation: 9 },
   'A4 — Large Print': {
     ...defaults,
@@ -107,7 +156,11 @@ export const options = {
   latin: ['Source Serif 4', 'Figtree'],
   weight: [400, 500, 600, 700],
   align: ['Top', 'Middle', 'Bottom'],
-  mode: ['Smart', 'Fixed lines', 'Original Mushaf'],
+  palette: ['Black only', 'Black and dark gold', 'Black and olive', 'Custom'],
+  divider: ['Dotted', 'Solid', 'None'],
+  frame: ['None', 'Minimal double line', 'Traditional geometric'],
+  markerStyle: ['Black', 'Dark gold', 'Medallion'],
+  mode: ['Smart', traditional, 'Fixed lines', 'Original Mushaf'],
   justify: ['Smart', 'Right', 'Center'],
   start: ['Continue', 'New page', 'Left page', 'Right page'],
   number: ['Center', 'Outer', 'Inner', 'Off'],
@@ -120,7 +173,9 @@ export const limits: Partial<Record<keyof Settings, number[]>> = {
   size: [8, 60],
   translation: [5, 30],
   leading: [1, 3],
-  line: [1.22, 3],
+  line: [1.1, 3],
+  thickness: [0.1, 3],
+  preferredGap: [1, 150],
   minSize: [8, 60],
   minTranslation: [5, 30],
   rows: [1, 60],
@@ -133,7 +188,31 @@ export const limits: Partial<Record<keyof Settings, number[]>> = {
   minSpace: [1, 100],
   bleed: [0, 20],
 };
-export function checkSettings(s: Settings) {
+function contrast(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const value = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.05 + 0.2126 * r + 0.7152 * g + 0.0722 * b);
+}
+function checkCompact(s: Settings) {
+  if (s.preferredGap < s.minGap || s.preferredGap > s.maxGap) {
+    throw Error('Keep the preferred gap between the minimum and maximum.');
+  }
+  if (s.palette === 'Custom' && Math.min(contrast(s.primaryInk), contrast(s.secondaryInk)) < 4.5) {
+    throw Error('Select darker word colors for at least 4.5 to 1 contrast on white.');
+  }
+  if (s.frame !== 'None' && Math.min(s.inner + s.gutter, s.outer, s.top, s.bottom) < 6) {
+    throw Error('Allow at least 6 mm on each side for the frame and safe padding.');
+  }
+  if (
+    (s.running || s.juz || s.headerPage || s.arabicTitle || s.surahNumber || s.ayahRange) &&
+    s.head < 6
+  ) {
+    throw Error('Allow at least 6 mm for the traditional header.');
+  }
+}
+function checkFields(s: Settings) {
   (Object.keys(defaults) as (keyof Settings)[]).forEach((k) => {
     const v = s[k];
     const [low, high] = limits[k] || [0, 200];
@@ -142,11 +221,14 @@ export function checkSettings(s: Settings) {
       typeof v !== typeof defaults[k] ||
       (typeof v === 'number' && (!Number.isFinite(v) || v < low || v > high)) ||
       (allowed && !allowed.includes(v as string)) ||
-      (k === 'color' && !/^#[0-9a-f]{6}$/i.test(String(v)))
+      ((k === 'color' || k.endsWith('Ink')) && !/^#[0-9a-f]{6}$/i.test(String(v)))
     ) {
       throw Error(`Invalid ${k}. Check the setting and try again.`);
     }
   });
+}
+export function checkSettings(s: Settings) {
+  checkFields(s);
   if (!Number.isInteger(s.rows) || !Number.isInteger(s.target)) {
     throw Error('Rows and target pages must be whole numbers.');
   }
@@ -157,6 +239,7 @@ export function checkSettings(s: Settings) {
     throw Error('Paper dimensions do not match the format. Choose Custom for other sizes.');
   }
   if (s.minGap > s.maxGap) throw Error('Increase the maximum word gap or lower the minimum.');
+  if (compact(s)) checkCompact(s);
   if ((s.running || s.juz) && s.head < 4) {
     throw Error('Reserve at least 4 mm for the running header.');
   }
